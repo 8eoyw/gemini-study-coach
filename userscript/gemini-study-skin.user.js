@@ -3,7 +3,7 @@
 // @name:zh-CN   Gemini 学习界面
 // @name:en      Gemini Study Skin
 // @namespace    study-coach
-// @version      1.0.0
+// @version      1.0.2
 // @description  把 Gemini 對話排成課程閱讀版面，課末練習變成題目下方的作答格。搭配 study-coach skill 使用效果完整。
 // @description:zh-CN  把 Gemini 对话排成课程阅读版面，课末练习变成题目下方的作答格。搭配 study-coach skill 使用效果完整。
 // @description:en  Turns Gemini chats into a lesson-style reading layout with inline answer fields for end-of-lesson quizzes. Works best with the study-coach skill.
@@ -196,6 +196,8 @@
   .markdown-main-panel li.sl-q .sl-field::before{ content:attr(data-label); font-size:13px; color:var(--sl-text-dim); margin-right:6px; }
   .markdown-main-panel li.sl-q li.sl-opt{ list-style:none; cursor:pointer; margin:3px 0 !important; padding:5px 10px !important;
     border:1px solid transparent; border-radius:7px; }
+  /* Gemini 用 ::before 畫清單圓點，固定在最左邊，會撞到選中框；選項已有 A. B.，拿掉圓點 */
+  .markdown-main-panel li.sl-q li.sl-opt::before{ display:none !important; }
   .markdown-main-panel li.sl-q li.sl-opt:hover{ background:var(--sl-surface); }
   .markdown-main-panel li.sl-q li.sl-opt.sl-sel{ border-color:var(--sl-accent); background:var(--sl-accent-soft); color:var(--sl-accent); }
   .sl-fallback{ max-width:var(--sl-w); margin:.8em auto 0; }
@@ -312,8 +314,8 @@
 
   // ---------- 標題分類、批改上色 ----------
   function decorate(md) {
-    md.querySelectorAll('h2:not([data-sl])').forEach((h) => {
-      h.dataset.sl = '1';
+    // 每次都重新判斷：Gemini 串流時會重畫元素、洗掉我們加的 class，不能靠「處理過」的標記跳過
+    md.querySelectorAll('h2').forEach((h) => {
       const t = h.textContent;
       if (/[練练][習习]|[測测][驗验]|小[測测]|作答/.test(t)) h.classList.add('sl-h-quiz');
       else if (/必[記记]|重[點点]整理|公式整理/.test(t)) h.classList.add('sl-h-key');
@@ -328,10 +330,11 @@
       if (/^\s*([註注]|[補补]充|[備备][註注])[：:]/.test(p.textContent)) p.classList.add('sl-note');
     });
     // 批改分數變大數字：「## 第 1 課批改：2 / 4」
-    md.querySelectorAll('h2:not([data-sl-score])').forEach((h) => {
-      const m = h.textContent.match(/^\s*(.*批改)\s*[：:]\s*(\d+)\s*\/\s*(\d+)\s*$/);
+    md.querySelectorAll('h2').forEach((h) => {
+      if (h.querySelector('.sl-score')) return;
+      // 冒號可有可無：串流中被重畫過的標題可能只剩「第 1 課批改2 / 4」
+      const m = h.textContent.match(/^\s*(.*?批改)\s*[：:]?\s*(\d+)\s*\/\s*(\d+)\s*$/);
       if (!m) return; // 串流中分數還沒寫完就先不動
-      h.dataset.slScore = '1';
       h.textContent = m[1];
       h.appendChild(el('span', 'sl-score' + (m[2] === m[3] ? ' sl-full' : ''), `${m[2]} / ${m[3]}`));
     });
@@ -341,8 +344,7 @@
       tb.dataset.sl = '1';
       if (t.rows[0].cells.length >= 6) tb.classList.add('sl-wide');
     });
-    md.querySelectorAll('td:not([data-sl])').forEach((td) => {
-      td.dataset.sl = '1';
+    md.querySelectorAll('td').forEach((td) => {
       const t = td.textContent.trim();
       if (/^(✓|✔|✅|對|正確)/.test(t)) td.classList.add('sl-ok');
       else if (/^(✗|✘|❌|×|錯|錯誤)/.test(t)) td.classList.add('sl-bad');
@@ -743,6 +745,7 @@
     window.removeEventListener('resize', onResize);
     document.querySelectorAll('[data-sl-svg]').forEach((e) => { delete e.dataset.slSvg; });
     document.querySelectorAll('[data-sl]').forEach((e) => { delete e.dataset.sl; e.classList.remove('sl-h-quiz', 'sl-h-key', 'sl-ok', 'sl-bad', 'sl-wide'); });
+    document.querySelectorAll('.sl-h-quiz, .sl-h-key, .sl-ok, .sl-bad').forEach((e) => e.classList.remove('sl-h-quiz', 'sl-h-key', 'sl-ok', 'sl-bad'));
     document.querySelectorAll('.sl-caption, .sl-lead, .sl-note').forEach((e) => e.classList.remove('sl-caption', 'sl-lead', 'sl-note'));
   };
   run();

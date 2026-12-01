@@ -4,6 +4,16 @@ English ｜ [繁體中文](README.zh-TW.md) ｜ [简体中文](README.zh-CN.md)
 
 Make Gemini teach the way ChatGPT's study mode does: read your materials, plan the lessons, teach each lesson in full, and keep practice to the end of the lesson instead of constantly asking whether you understand. A companion userscript turns Gemini's replies into a readable lesson layout, with answer fields right under each practice question.
 
+## What it looks like
+
+| A whole lesson per reply: lesson card, source caption, enlarged lead, key sentence, outline and progress on the right | Diagrams drawn as SVG, following the light/dark theme |
+|---|---|
+| ![Lesson page](docs/images/lesson.png) | ![SVG diagram](docs/images/diagram.png) |
+| **End-of-lesson practice: click a whole option line, fill in blanks, send in one click** | **Grading: large score, right/wrong colouring, correct answers given straight away, then the next lesson** |
+| ![Practice](docs/images/practice.png) | ![Grading](docs/images/grading.png) |
+
+The demo topic is hash tables (taught in Traditional Chinese); screenshots are from the Gemini web app in dark mode.
+
 ## Two components
 
 | Component | File | What it does | Used on its own |
@@ -56,8 +66,12 @@ The userscript accepts both Traditional and Simplified Chinese markers (課／�
 ### 1. Skill (Gemini web)
 
 1. Download [`skill/zh-TW/SKILL.md`](skill/zh-TW/SKILL.md) (or [`skill/zh-CN/SKILL.md`](skill/zh-CN/SKILL.md) for Simplified Chinese output).
-2. In a new Gemini chat, upload the file and say 「安裝這個 skill」 ("install this skill"). If an older version is installed, say 「取代原本的 study-coach skill」 ("replace the existing study-coach skill").
-3. Approve the confirmation dialog.
+2. In Gemini, open Customize in the left sidebar and switch to the Skills tab (labels follow your interface language).
+3. First install: choose Create, upload SKILL.md, then click Install.
+   Updating: open the ⋯ menu on study-coach, choose Replace skill and upload the new file. **Replacing uninstalls the skill**, so open ⋯ again and click Install.
+4. Done when study-coach shows up under Installed.
+
+Uploading SKILL.md inside a chat and asking Gemini to "replace" the skill is unreliable; it often applies the file to that chat only.
 
 ### 2. Userscript (Chrome + Tampermonkey)
 

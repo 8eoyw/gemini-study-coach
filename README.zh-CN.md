@@ -4,6 +4,16 @@
 
 让 Gemini 像 ChatGPT 学习模式那样上课：读完教材、排好课、一课讲完整，练习只放在课末，不一直追问你会不会。再用一支浏览器脚本，把 Gemini 的回复排成好读的课程版面，课末练习可以直接在题目底下作答。
 
+## 效果
+
+| 一课讲完整：课程卡片、小字出处、放大导言、重点句，右侧目录与进度 | 图用 SVG 画，跟着深浅主题换色 |
+|---|---|
+| ![课程页](docs/images/lesson.png) | ![SVG 示意图](docs/images/diagram.png) |
+| **课末练习：整行选项点选、下划线填空，一键送出** | **批改：分数大数字、对错上色，错题直接给正解再接下一课** |
+| ![课末练习](docs/images/practice.png) | ![批改](docs/images/grading.png) |
+
+示范主题是「哈希表」（截图里是繁体界面），截图来自 Gemini 网页版深色模式。
+
 ## 两个组件
 
 | 组件 | 文件 | 作用 | 单独使用时 |
@@ -56,8 +66,12 @@ Skill 是产生格式的一方，脚本是读格式的一方。两者之间唯�
 ### 1. Skill（Gemini 网页版）
 
 1. 下载 [`skill/zh-CN/SKILL.md`](skill/zh-CN/SKILL.md)（要繁体输出就用 [`skill/zh-TW/SKILL.md`](skill/zh-TW/SKILL.md)）。
-2. 在 Gemini 新对话上传这个文件，输入「安装这个 skill」；已经装过旧版就输入「取代原本的 study-coach skill」。
-3. 出现确认对话框时按允许。
+2. 在 Gemini 左侧选「自定义」（Customize），切到上方的「技能」（Skills）分页。
+3. 第一次安装：按「创建」上传 SKILL.md，完成后按「安装」。
+   更新旧版：在 study-coach 的「⋯」选「替换技能」上传新文件。**替换后会被卸载**，要再从「⋯」按一次「安装」。
+4. 「已安装」区出现 study-coach 就完成了。
+
+在对话里上传 SKILL.md、请 Gemini「替换」并不可靠，它常常只在那个对话套用。
 
 ### 2. 界面脚本（Chrome + Tampermonkey）
 
