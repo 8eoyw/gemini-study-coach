@@ -104,6 +104,7 @@ These principles come from comparing real use: in ordinary course chats, ChatGPT
 ## Known limitations
 
 - A redesign of the Gemini web app can break the userscript. Its selectors are kept together in the `SEL` object and at the top of the CSS.
+- Gemini does not always apply the skill automatically. If a reply has no lesson format, add 「用 study-coach 上課」 ("teach with study-coach") to your message, or start the chat from Customize → Skills → ⋯ on study-coach → Use now.
 - Gemini occasionally refuses by mistake ("I'm only a language model…"); regenerate the reply.
 - Tested on desktop Chrome, mostly in dark mode.
 - The skill is Chinese only for now (Traditional and Simplified).
