@@ -3,7 +3,7 @@
 // @name:zh-CN   Gemini 学习界面
 // @name:en      Gemini Study Skin
 // @namespace    study-coach
-// @version      1.0.2
+// @version      1.1.0
 // @description  把 Gemini 對話排成課程閱讀版面，課末練習變成題目下方的作答格。搭配 study-coach skill 使用效果完整。
 // @description:zh-CN  把 Gemini 对话排成课程阅读版面，课末练习变成题目下方的作答格。搭配 study-coach skill 使用效果完整。
 // @description:en  Turns Gemini chats into a lesson-style reading layout with inline answer fields for end-of-lesson quizzes. Works best with the study-coach skill.
@@ -230,6 +230,9 @@
   #sl-panel .sl-prog{ height:4px; border-radius:2px; background:var(--sl-border); margin:10px 0 4px; overflow:hidden; }
   #sl-panel .sl-prog > i{ display:block; height:100%; background:var(--sl-accent); }
   #sl-panel .sl-sub{ color:var(--sl-text-dim); margin-bottom:8px; }
+  #sl-panel .sl-review{ margin:0 0 10px; padding:8px 10px; border-radius:8px; background:var(--sl-surface); }
+  #sl-panel .sl-review-t{ font-weight:600; color:var(--sl-amber); margin-bottom:3px; }
+  #sl-panel .sl-review-i{ padding:2px 0; line-height:1.5; }
   #sl-panel a{ display:block; padding:4px 6px; border-radius:6px; color:inherit; text-decoration:none; cursor:pointer;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #sl-panel a:hover{ background:var(--sl-accent-soft); }
@@ -266,13 +269,13 @@
     w: { s: '窄', m: '中', l: '宽' }, f: { s: '小', m: '中', l: '大' }, none: '尚未排课',
     prog: (c, t) => `第 ${c} 课 / 共 ${t} 课`, cur: (c) => `第 ${c} 课`,
     answer: '作答', pick: '点选上方选项', picked: '已选 ', send: '送出答案', allNo: '全部不会',
-    skip: '跳过练习，直接下一课', sent: '已送出', srcCode: '源代码', meta: (n) => `共 ${n} 题・空着的题目会送出「不会」`,
+    skip: '跳过练习，直接下一课', sent: '已送出', srcCode: '源代码', review: '待复习', meta: (n) => `共 ${n} 题・空着的题目会送出「不会」`,
   } : {
     toc: '課程目錄', collapse: '收合', expand: '展開', src: '顯示引用來源', width: '版面寬度', size: '字級',
     w: { s: '窄', m: '中', l: '寬' }, f: { s: '小', m: '中', l: '大' }, none: '尚未排課',
     prog: (c, t) => `第 ${c} 課 / 共 ${t} 課`, cur: (c) => `第 ${c} 課`,
     answer: '作答', pick: '點選上方選項', picked: '已選 ', send: '送出答案', allNo: '全部不會',
-    skip: '跳過練習，直接下一課', sent: '已送出', srcCode: '原始碼', meta: (n) => `共 ${n} 題・空著的題目會送出「不會」`,
+    skip: '跳過練習，直接下一課', sent: '已送出', srcCode: '原始碼', review: '待複習', meta: (n) => `共 ${n} 題・空著的題目會送出「不會」`,
   };
   // 送回 Gemini 的字（不會／繼續）跟著課程內容的字體走：內容是簡體就送簡體
   const hansText = (str) => (str.match(/[课练对应记说觉会续题]/g) || []).length > (str.match(/[課練對應記說覺會續題]/g) || []).length;
@@ -317,7 +320,7 @@
     // 每次都重新判斷：Gemini 串流時會重畫元素、洗掉我們加的 class，不能靠「處理過」的標記跳過
     md.querySelectorAll('h2').forEach((h) => {
       const t = h.textContent;
-      if (/[練练][習习]|[測测][驗验]|小[測测]|作答/.test(t)) h.classList.add('sl-h-quiz');
+      if (/[練练][習习]|[測测][驗验]|小[測测]|作答|重考/.test(t)) h.classList.add('sl-h-quiz');
       else if (/必[記记]|重[點点]整理|公式整理/.test(t)) h.classList.add('sl-h-key');
     });
     // 字級層次：H1 下一行「對應：…」縮成小字出處，再下一段是導言（放大）；「註：」段落縮小
@@ -327,7 +330,7 @@
       if (n && n.tagName === 'P' && n.textContent.length < 180) n.classList.add('sl-lead');
     });
     md.querySelectorAll(':scope > p').forEach((p) => {
-      if (/^\s*([註注]|[補补]充|[備备][註注])[：:]/.test(p.textContent)) p.classList.add('sl-note');
+      if (/^\s*([註注]|[補补]充|[備备][註注]|待[複复][習习])[：:]/.test(p.textContent)) p.classList.add('sl-note');
     });
     // 批改分數變大數字：「## 第 1 課批改：2 / 4」
     md.querySelectorAll('h2').forEach((h) => {
@@ -418,6 +421,7 @@
       if (b.closest('li.sl-q, table, h1, h2, h3') || !atBlockStart(b) || !hasColon(b)) return;
       const t = labelText(b);
       // 純中文短標籤才算（「第 1 題」「VPN 3」這種帶數字英文的是內容，不動）
+      if (/^([對对][應应]|[註注]|待[複复][習习]|作答|下一步)$/.test(t)) return; // 格式約定的標記，不是制式標籤
       if (t.length >= 2 && t.length <= 8 && /^[一-鿿（）()、]+$/.test(t)) cands.push({ b, t });
     }));
     const freq = {};
@@ -591,7 +595,7 @@
   }
 
   // ---------- 右側目錄與進度 ----------
-  let panel, listBox, progBar, progText;
+  let panel, listBox, progBar, progText, reviewBox;
   const store = {
     get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 無痕或封鎖儲存時就不記 */ } },
@@ -645,6 +649,7 @@
     progBar = el('i');
     prog.appendChild(progBar);
     progText = el('div', 'sl-sub');
+    reviewBox = el('div', 'sl-review');
     listBox = el('div');
     const lab = el('label');
     const cb = el('input');
@@ -671,7 +676,7 @@
       frow.appendChild(b);
       return b;
     });
-    body.append(prog, progText, listBox, lab, wrow, frow);
+    body.append(prog, progText, reviewBox, listBox, lab, wrow, frow);
     panel.append(top, body);
     document.body.appendChild(panel);
     document.body.classList.add('sl-panel-on');
@@ -693,9 +698,23 @@
     const heads = [];
     mds.forEach((md) => md.querySelectorAll('h1, h2').forEach((h) => heads.push(h)));
     let cur = 0;
-    heads.forEach((h) => { const m = h.tagName === 'H1' && h.textContent.match(/第\s*(\d+)\s*[課课]/); if (m) cur = Math.max(cur, +m[1]); });
+    heads.forEach((h) => { const m = h.tagName === 'H1' && h.textContent.match(/^\s*第\s*(\d+)\s*[課课]/); if (m) cur = Math.max(cur, +m[1]); });
     progBar.style.width = total ? Math.min(100, (cur / total) * 100) + '%' : '0%';
     progText.textContent = total ? T.prog(cur || 0, total) : (cur ? T.cur(cur) : T.none);
+    // 待複習：取對話裡最新的一行「待複習：A（第 1 課）、B（第 2 課）」
+    let review = '';
+    mds.forEach((md) => md.querySelectorAll('p').forEach((p) => {
+      const m = p.textContent.match(/^\s*待[複复][習习]\s*[：:]\s*(.+)$/);
+      if (m) review = m[1].trim().replace(/[。.]$/, '');
+    }));
+    const items = review && !/^[無无](?:[（(][^）)]*[）)])?$/.test(review)
+      ? review.split(/[、，,；;](?![^（(]*[）)])/).map((x) => x.trim()).filter(Boolean) : [];
+    reviewBox.replaceChildren();
+    reviewBox.style.display = items.length ? '' : 'none';
+    if (items.length) {
+      reviewBox.appendChild(el('div', 'sl-review-t', `${T.review}（${items.length}）`));
+      items.forEach((x) => reviewBox.appendChild(el('div', 'sl-review-i', x)));
+    }
     const lastMd = [...mds].reverse().find((md) => md.querySelector('h1, h2')) || mds[mds.length - 1];
     listBox.replaceChildren();
     heads.forEach((h) => {

@@ -35,20 +35,22 @@ flowchart LR
 
 The skill produces the format; the userscript consumes it. The only interface between them is the format contract below. As long as the contract stays the same, either side can change on its own.
 
-### Format contract v1
+### Format contract v1.1
 
 | Marker (emitted by the skill) | Defined in SKILL.md | What the userscript does with it | Without the userscript | When the marker is missing |
 |---|---|---|---|---|
-| `# 第 N 課：Topic` (Lesson N) | §1, §7.5 | Lesson card, outline, progress | Plain heading | Progress shows "no lessons yet" |
+| `# 第 N 課：Topic` (including `（重講）` retaught lessons) | §1, §3, §7.5 | Lesson card, outline, progress | Plain heading | Progress shows "no lessons yet" |
+| `# 複習課：Scope` (review lesson) | §3.5, §7.5 | Lesson card, outline (does not alter lesson-number progress) | Plain heading | No effect |
 | First column of the study-map table reads "第 N 課" | §0 | Total lesson count | Plain table | Progress shows the current lesson only |
 | Line under the H1 starting with 「對應：」 (source pages) | §1, §7.5 | Shrinks to a small caption | Plain paragraph | No effect |
 | Paragraph after the source line (lead) | §1 | Enlarged one step | Plain paragraph | Paragraphs over 180 characters are not enlarged |
 | `> key sentence` | §7.5 | Enlarged with an accent bar | Gemini's own quote style | No effect |
 | Paragraph starting with 「註：」 (note) | §7.5 | Small grey text | Plain paragraph | No effect |
-| `## 課末練習` (practice), numbered questions, `作答：1. ＿　2. ＿` | §2, §7.5 | Answer fields under each question, send buttons | Type the answer line by hand | No answer fields without the answer line |
+| `## 課末練習` / `## 補強練習` (practice), numbered questions, `作答：1. ＿　2. ＿` | §2, §3, §7.5 | Answer fields under each question, send buttons | Type the answer line by hand | No answer fields without the answer line |
 | Multiple-choice options as a sub-list `A. …` | §2 | Whole option line is clickable | Plain list | Falls back to A/B/C/D buttons when options are inline |
-| `## 第 N 課批改：x / y` (grading) | §3, §7.5 | Large score | Plain heading | No effect |
+| `## 第 N 課批改：x / y` (or reinforcement / review grading) | §3, §7.5 | Large score | Plain heading | No effect |
 | Last column of the grading table is ✓ / ✗ | §3, §7.5 | Right/wrong colouring | Plain table | No effect |
+| `待複習：Concept A（第 1 課）、…` or `待複習：無` (to review) | §3, §7.5 | Pending-review box in the side panel; small grey text inline | Plain paragraph | Review box hidden when empty |
 | `## 本課必記` (key points) | §1, §7.5 | Section marker colour | Plain heading | No effect |
 | `下一步：回覆『X』` (next step) | §8 | Turns into a button | Type it by hand | No effect |
 | ` ```svg ` code block | §6 | Gemini already renders it; the script only renders SVG in unlabelled code blocks | Still renders as a diagram | No effect |
@@ -83,14 +85,15 @@ Uploading SKILL.md inside a chat and asking Gemini to "replace" the skill is unr
 ## Usage
 
 - Upload slides or homework and say 「教我」 ("teach me") or 「我完全沒讀，救一下」 ("I haven't read any of it, help"). You get a study map first; if you are in a hurry, lesson 1 follows in the same reply.
-- Commands you can use at any time: 看地圖 (show the map), 跳到第 X 課 (jump to lesson X), 繼續 (continue), 講細一點 (more detail), 講快一點 (faster), 多出幾題 (more questions), 直接給答案 (just give the answer).
-- The side panel shows the lesson outline and progress, layout width (narrow / medium / wide), font size (small / medium / large) and a toggle for source citations. Settings are stored in the browser.
+- Commands you can use at any time: 看地圖 (show the map), 跳到第 X 課 (jump to lesson X), 繼續 (continue), 講細一點 (more detail), 講快一點 (faster), 多出幾題 (more questions), 複習 (review pending concepts), 收尾 (wrap up with review dates), 直接給答案 (just give the answer).
+- The side panel shows the lesson outline and progress, pending review concepts, layout width (narrow / medium / wide), font size (small / medium / large) and a toggle for source citations. Settings are stored in the browser.
 
 ## Design principles
 
 Teaching:
 - No diagnostic quizzes, no asking how much you know. When information is missing, state a reasonable assumption in one line and start teaching.
-- Teach each lesson in full. Practice comes only at the end and can be skipped. Wrong answers get the correct answer and derivation right away, followed by the next lesson in the same reply.
+- Teach each lesson in full. Practice comes only at the end and can be skipped. Wrong answers get the correct answer and derivation right away; the tutor decides from what went wrong whether to move on, reinforce the core concept first, or reteach the lesson—using judgment rather than rigid score thresholds, without asking you to choose.
+- Missed concepts stay on a running review list, resurface naturally as callback questions in later quizzes, and are consolidated in a review lesson once a section or map wraps up.
 - Answer side questions directly without asking anything back. No boilerplate paragraph labels.
 - Step-by-step processes go in tables, one row per step. Diagrams are SVG, never ASCII box drawing.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01 — userscript 1.1.0, adaptive reinforcement & review (format contract v1.1)
+
+- **Skill (`skill/zh-TW`, `skill/zh-CN`)**: grading now uses judgment principles (modelled on real ChatGPT study-mode sessions) instead of blindly advancing or applying rigid score cutoffs—minor calculation slips advance while core blockers trigger targeted `## 補強` + `## 補強練習` or `# 第 N 課（重講）`, and time-crunch / 「繼續」 always move forward. Maintains a running `待複習：` list, naturally weaves callback questions (`（回顧第 N 課）`) into later quizzes, schedules `# 複習課` when sections wrap up, and adds 「複習」 and 「收尾」 commands.
+- **Userscript 1.1.0**: adds a pending-review box in the right side panel parsed from the latest `待複習：` line (handling commas inside parentheses and hiding when empty), styles `待複習：` inline as a muted note, protects contract markers from boilerplate label stripping, recognises `重考` quiz headings, and restricts lesson-number progress matching to leading `第 N 課` headings so review lessons do not skew progress.
+- **Format contract v1.1**: documents `待複習：`, `## 補強練習`, `# 第 N 課（重講）`, and `# 複習課` across all three READMEs.
+
 ## 2026-12-01 — userscript 1.0.2, README screenshots
 
 - **Userscript 1.0.2**: heading classification, ✓/✗ colouring and the large score are re-applied on every pass, because Gemini re-renders elements while streaming and drops added classes; the score heading also matches when the colon was already removed.
